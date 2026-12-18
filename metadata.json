@@ -1,0 +1,6 @@
+{
+  "name": "PseudoBot",
+  "description": "Générateur mobile de pseudos Discord disponibles (4 caractères par défaut) vérifiés en direct via l'API Discord.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

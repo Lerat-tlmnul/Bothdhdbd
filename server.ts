@@ -2,7 +2,11 @@ import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SlidingWindowLimiter, checkDiscordUsername } from './src/lib/discordCheck.ts';
+import {
+  SlidingWindowLimiter,
+  checkDiscordUsername,
+  checkDiscordUsernamesBatch,
+} from './src/lib/discordCheck.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 3000);
@@ -10,11 +14,12 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer() {
   const app = express();
-  const limiter = new SlidingWindowLimiter(35, 60_000);
+  const singleLimiter = new SlidingWindowLimiter(120, 60_000);
+  const batchLimiter = new SlidingWindowLimiter(60, 60_000);
 
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '4kb' }));
+  app.use(express.json({ limit: '8kb' }));
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -29,13 +34,13 @@ async function startServer() {
   const handleCheck: express.RequestHandler = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const limit = limiter.allow(clientIp);
+    const limit = singleLimiter.allow(clientIp);
     if (!limit.allowed) {
       res.status(429).json({
         username: '',
         status: 'rate_limited',
         retryAfter: limit.retryAfter,
-        message: `Trop de vérifications locales. Patientez ${limit.retryAfter}s.`,
+        message: `Pause ${limit.retryAfter}s`,
         checkedAt: new Date().toISOString(),
       });
       return;
@@ -50,6 +55,23 @@ async function startServer() {
 
   app.get('/api/check', handleCheck);
   app.post('/api/check', handleCheck);
+
+  app.post('/api/check-batch', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = batchLimiter.allow(clientIp);
+    if (!limit.allowed) {
+      res.status(429).json({
+        results: [],
+        retryAfter: limit.retryAfter,
+        error: `Pause ${limit.retryAfter}s`,
+      });
+      return;
+    }
+
+    const { httpStatus, results } = await checkDiscordUsernamesBatch(req.body?.usernames);
+    res.status(httpStatus).json({ results });
+  });
 
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');

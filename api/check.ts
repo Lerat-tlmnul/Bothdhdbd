@@ -12,7 +12,7 @@ interface VercelResponse extends ServerResponse {
   json: (data: unknown) => VercelResponse;
 }
 
-const limiter = new SlidingWindowLimiter(30, 60_000);
+const limiter = new SlidingWindowLimiter(120, 60_000);
 
 function getClientIp(req: VercelRequest): string {
   const forwarded = req.headers['x-forwarded-for'];
@@ -63,7 +63,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       username: '',
       status: 'rate_limited',
       retryAfter: limit.retryAfter,
-      message: `Trop de vérifications locales. Patientez ${limit.retryAfter}s.`,
+      message: `Pause ${limit.retryAfter}s`,
       checkedAt: new Date().toISOString(),
     });
   }

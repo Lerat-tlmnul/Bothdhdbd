@@ -18,12 +18,15 @@ import {
   clampLength,
   sanitizeAffix,
 } from '../lib/username';
+import { parseRelayUrls } from '../lib/endpoints';
 
 export type BotPhase = 'idle' | 'running' | 'rate_limited' | 'error';
 
 interface BotControlsProps {
   config: GeneratorConfig;
   onChangeConfig: (next: GeneratorConfig) => void;
+  relayUrlsRaw: string;
+  onChangeRelayUrlsRaw: (next: string) => void;
   phase: BotPhase;
   currentCandidate: string;
   rateLimitSeconds: number;
@@ -32,11 +35,14 @@ interface BotControlsProps {
   takenCount: number;
   foundCount: number;
   onToggleRun: () => void;
+  onClearList?: () => void;
 }
 
 export function BotControls({
   config,
   onChangeConfig,
+  relayUrlsRaw,
+  onChangeRelayUrlsRaw,
   phase,
   currentCandidate,
   rateLimitSeconds,
@@ -47,11 +53,12 @@ export function BotControls({
   onToggleRun,
 }: BotControlsProps) {
   const [showAdvanced, setShowAdvanced] = useState(
-    Boolean(config.prefix || config.suffix || config.pronounceable)
+    Boolean(config.prefix || config.suffix || config.pronounceable || relayUrlsRaw.trim())
   );
 
   const isRunning = phase === 'running' || phase === 'rate_limited';
   const affixOverflow = config.prefix.length + config.suffix.length > config.length;
+  const activeRelayCount = parseRelayUrls(relayUrlsRaw).length + 2;
 
   const updateLength = (nextLength: number) => {
     onChangeConfig({ ...config, length: clampLength(nextLength) });
@@ -79,16 +86,17 @@ export function BotControls({
     { key: 'dot', label: '.' },
   ];
 
-  const sliderProgress = ((Math.min(16, config.length) - MIN_LENGTH) / (16 - MIN_LENGTH)) * 100;
+  const sliderProgress =
+    ((Math.min(16, config.length) - MIN_LENGTH) / (16 - MIN_LENGTH)) * 100;
 
   return (
     <section
       aria-labelledby="generator-heading"
-      className="glass-panel rounded-[28px] p-5 sm:p-6"
+      className="surface-card rounded-[28px] p-5 sm:p-6"
     >
       <h1
         id="generator-heading"
-        className="font-display text-[26px] font-bold tracking-tight text-[#0F141E]"
+        className="font-display text-[28px] font-bold tracking-tight text-[#111318]"
       >
         Générateur
       </h1>
@@ -98,7 +106,7 @@ export function BotControls({
         <div className="flex items-center justify-between gap-3">
           <label
             htmlFor="username-length-value"
-            className="text-sm font-medium text-[#4E5668]"
+            className="text-sm font-medium text-[#4B5563]"
           >
             Caractères
           </label>
@@ -108,14 +116,14 @@ export function BotControls({
               onClick={() => updateLength(config.length - 1)}
               disabled={config.length <= MIN_LENGTH}
               aria-label="Réduire le nombre de caractères"
-              className="glass-control flex h-11 w-11 items-center justify-center rounded-full text-[#0F141E] transition-all duration-150 active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6]"
+              className="liquid-pill flex h-11 w-11 items-center justify-center rounded-full text-[#111318] transition-all duration-150 active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF]"
             >
               <Minus className="h-4 w-4" aria-hidden="true" />
             </button>
             <output
               id="username-length-value"
               data-testid="selected-length"
-              className="min-w-[40px] text-center font-mono text-[26px] font-bold leading-none text-[#0F141E] tabular-nums"
+              className="min-w-[40px] text-center font-mono text-[26px] font-bold leading-none text-[#111318] tabular-nums"
             >
               {config.length}
             </output>
@@ -124,7 +132,7 @@ export function BotControls({
               onClick={() => updateLength(config.length + 1)}
               disabled={config.length >= MAX_LENGTH}
               aria-label="Augmenter le nombre de caractères"
-              className="glass-control flex h-11 w-11 items-center justify-center rounded-full text-[#0F141E] transition-all duration-150 active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6]"
+              className="liquid-pill flex h-11 w-11 items-center justify-center rounded-full text-[#111318] transition-all duration-150 active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -134,7 +142,7 @@ export function BotControls({
         <div
           role="group"
           aria-label="Tailles rapides"
-          className="glass-well mt-4 grid grid-cols-5 gap-1 rounded-full p-1"
+          className="surface-well mt-4 grid grid-cols-5 gap-1 rounded-full p-1"
         >
           {QUICK_LENGTHS.map((len) => {
             const active = config.length === len;
@@ -144,10 +152,10 @@ export function BotControls({
                 type="button"
                 onClick={() => updateLength(len)}
                 aria-pressed={active}
-                className={`flex min-h-[40px] items-center justify-center rounded-full font-mono text-sm font-semibold tabular-nums transition-all duration-150 active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6] ${
+                className={`flex min-h-[40px] items-center justify-center rounded-full font-mono text-sm font-semibold tabular-nums transition-all duration-150 active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF] ${
                   active
-                    ? 'glass-pill-active text-[#0F141E]'
-                    : 'text-[#5A6478] hover:text-[#0F141E]'
+                    ? 'bg-white text-[#111318] shadow-xs'
+                    : 'text-[#6B7280] hover:text-[#111318]'
                 }`}
               >
                 {len}
@@ -164,9 +172,9 @@ export function BotControls({
             value={Math.min(16, config.length)}
             onChange={(e) => updateLength(Number(e.target.value))}
             aria-label="Curseur du nombre de caractères"
-            className="glass-slider w-full cursor-pointer"
+            className="clean-slider w-full cursor-pointer"
             style={{
-              background: `linear-gradient(to right, #4E5CF6 ${sliderProgress}%, rgba(15, 20, 30, 0.1) ${sliderProgress}%)`,
+              background: `linear-gradient(to right, #1687FF ${sliderProgress}%, rgba(17, 19, 24, 0.1) ${sliderProgress}%)`,
             }}
           />
         </div>
@@ -174,7 +182,7 @@ export function BotControls({
 
       {/* Character set toggles */}
       <div className="mt-6">
-        <span className="block text-sm font-medium text-[#4E5668]">
+        <span className="block text-sm font-medium text-[#4B5563]">
           Caractères inclus
         </span>
         <div className="mt-2.5 grid grid-cols-4 gap-2">
@@ -187,12 +195,12 @@ export function BotControls({
                 type="button"
                 onClick={() => toggleCharset(item.key)}
                 aria-pressed={active}
-                className={`flex min-h-[44px] items-center justify-center rounded-full px-2 font-medium transition-all duration-150 active:scale-[0.95] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6] ${
+                className={`flex min-h-[44px] items-center justify-center rounded-full px-2 font-medium transition-all duration-150 active:scale-[0.95] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF] ${
                   isSymbol ? 'font-mono text-base font-bold' : 'text-[13px]'
                 } ${
                   active
-                    ? 'glass-pill-active text-[#4E5CF6] ring-1 ring-[#4E5CF6]/25'
-                    : 'glass-well text-[#5A6478] hover:text-[#0F141E]'
+                    ? 'bg-[#111318] text-white'
+                    : 'surface-well text-[#4B5563] hover:text-[#111318]'
                 }`}
               >
                 {item.label}
@@ -202,13 +210,93 @@ export function BotControls({
         </div>
       </div>
 
-      {/* Collapsible Options */}
-      <div className="mt-4">
+      {/* Primary Action Strip with luminous refraction zone matching reference */}
+      <div className="action-prism-backdrop mt-6 p-2.5">
+        <button
+          type="button"
+          onClick={onToggleRun}
+          disabled={!isRunning && affixOverflow}
+          aria-label={
+            isRunning
+              ? 'Arrêter le bot'
+              : `Lancer le bot (${config.length} caractères)`
+          }
+          className="btn-dark-pill flex h-[54px] w-full items-center justify-center gap-3 rounded-full px-5 text-[15px] font-semibold transition-all duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1687FF]"
+        >
+          <span
+            className={`flex h-8 w-8 items-center justify-center rounded-full ${
+              isRunning ? 'bg-[#EF4444]' : 'bg-[#58E800]'
+            }`}
+          >
+            {isRunning ? (
+              <Square className="h-3.5 w-3.5 fill-white text-white" aria-hidden="true" />
+            ) : (
+              <Play className="h-3.5 w-3.5 translate-x-[1px] fill-[#111318] text-[#111318]" aria-hidden="true" />
+            )}
+          </span>
+          <span>{isRunning ? 'Arrêter' : 'Lancer'}</span>
+        </button>
+      </div>
+
+      {/* Live status feedback */}
+      {phase !== 'idle' && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`mt-3.5 rounded-2xl px-4 py-3 text-sm ${
+            phase === 'rate_limited'
+              ? 'bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]'
+              : phase === 'error'
+                ? 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]'
+                : 'surface-well text-[#111318]'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {phase === 'rate_limited' ? (
+              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : phase === 'error' ? (
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : null}
+            <p className="min-w-0 flex-1 truncate font-medium tabular-nums">
+              {phase === 'running' && currentCandidate
+                ? currentCandidate
+                : phase === 'rate_limited'
+                  ? `Pause ${rateLimitSeconds}s`
+                  : statusMessage}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Minimal tabular counters */}
+      <div className="mt-5 grid grid-cols-3 border-t border-black/[0.06] pt-4 text-center">
+        <div>
+          <p className="font-mono text-xl font-bold text-[#111318] tabular-nums" data-testid="checked-count">
+            {checkedCount}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#6B7280]">Testés</p>
+        </div>
+        <div className="border-x border-black/[0.06]">
+          <p className="font-mono text-xl font-bold text-[#4B5563] tabular-nums" data-testid="taken-count">
+            {takenCount}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#6B7280]">Ignorés</p>
+        </div>
+        <div>
+          <p className="font-mono text-xl font-bold text-[#059669] tabular-nums" data-testid="found-count">
+            {foundCount}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#6B7280]">Libres</p>
+        </div>
+      </div>
+
+      {/* Collapsible Options + Multi-server relay URLs */}
+      <div className="mt-3 border-t border-black/[0.06] pt-2">
         <button
           type="button"
           onClick={() => setShowAdvanced((prev) => !prev)}
           aria-expanded={showAdvanced}
-          className="flex min-h-[44px] w-full items-center justify-between text-sm font-medium text-[#5A6478] transition-colors hover:text-[#0F141E] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6]"
+          className="flex min-h-[44px] w-full items-center justify-between text-sm font-medium text-[#4B5563] transition-colors hover:text-[#111318] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF]"
         >
           <span>Options</span>
           {showAdvanced ? (
@@ -232,20 +320,14 @@ export function BotControls({
                 })
               }
               aria-pressed={config.pronounceable}
-              className={`flex min-h-[46px] w-full items-center justify-between rounded-2xl px-4 transition-all duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6] ${
+              className={`flex min-h-[46px] w-full items-center justify-between rounded-2xl px-4 transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF] ${
                 config.pronounceable
-                  ? 'glass-pill-active ring-1 ring-[#4E5CF6]/25'
-                  : 'glass-well'
+                  ? 'bg-[#111318] text-white'
+                  : 'surface-well text-[#111318]'
               }`}
             >
-              <span className="text-sm font-medium text-[#0F141E]">
-                Prononçable
-              </span>
-              <span
-                className={`text-xs font-semibold ${
-                  config.pronounceable ? 'text-[#4E5CF6]' : 'text-[#70798C]'
-                }`}
-              >
+              <span className="text-sm font-medium">Prononçable</span>
+              <span className="text-xs font-semibold opacity-80">
                 {config.pronounceable ? 'Oui' : 'Non'}
               </span>
             </button>
@@ -254,7 +336,7 @@ export function BotControls({
               <div>
                 <label
                   htmlFor="prefix-input"
-                  className="mb-1 block text-xs font-medium text-[#5A6478]"
+                  className="mb-1 block text-xs font-medium text-[#6B7280]"
                 >
                   Début
                 </label>
@@ -273,13 +355,13 @@ export function BotControls({
                   autoCorrect="off"
                   spellCheck={false}
                   maxLength={12}
-                  className="glass-well h-11 w-full rounded-2xl border border-white/60 px-3.5 font-mono text-sm text-[#0F141E] placeholder:text-[#70798C]/70 focus:bg-white/90 focus:ring-2 focus:ring-[#4E5CF6]/35 focus:outline-none"
+                  className="surface-well h-11 w-full rounded-2xl px-3.5 font-mono text-sm text-[#111318] placeholder:text-[#6B7280]/70 focus:bg-white focus:ring-2 focus:ring-[#1687FF]/40 focus:outline-none"
                 />
               </div>
               <div>
                 <label
                   htmlFor="suffix-input"
-                  className="mb-1 block text-xs font-medium text-[#5A6478]"
+                  className="mb-1 block text-xs font-medium text-[#6B7280]"
                 >
                   Fin
                 </label>
@@ -298,9 +380,28 @@ export function BotControls({
                   autoCorrect="off"
                   spellCheck={false}
                   maxLength={12}
-                  className="glass-well h-11 w-full rounded-2xl border border-white/60 px-3.5 font-mono text-sm text-[#0F141E] placeholder:text-[#70798C]/70 focus:bg-white/90 focus:ring-2 focus:ring-[#4E5CF6]/35 focus:outline-none"
+                  className="surface-well h-11 w-full rounded-2xl px-3.5 font-mono text-sm text-[#111318] placeholder:text-[#6B7280]/70 focus:bg-white focus:ring-2 focus:ring-[#1687FF]/40 focus:outline-none"
                 />
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="relays-input"
+                className="mb-1 flex items-center justify-between text-xs font-medium text-[#6B7280]"
+              >
+                <span>Relais API</span>
+                <span className="tabular-nums">{activeRelayCount}</span>
+              </label>
+              <textarea
+                id="relays-input"
+                rows={2}
+                value={relayUrlsRaw}
+                onChange={(e) => onChangeRelayUrlsRaw(e.target.value)}
+                placeholder="https://relais-2.vercel.app/api/check"
+                spellCheck={false}
+                className="surface-well w-full resize-none rounded-2xl px-3.5 py-2.5 font-mono text-xs text-[#111318] placeholder:text-[#6B7280]/65 focus:bg-white focus:ring-2 focus:ring-[#1687FF]/40 focus:outline-none"
+              />
             </div>
 
             {affixOverflow && (
@@ -310,83 +411,6 @@ export function BotControls({
             )}
           </div>
         )}
-      </div>
-
-      {/* Primary CTA */}
-      <div className="mt-4">
-        <button
-          type="button"
-          onClick={onToggleRun}
-          disabled={!isRunning && affixOverflow}
-          aria-label={isRunning ? 'Arrêter le bot' : `Lancer le bot (${config.length} caractères)`}
-          className={`flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-all duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4E5CF6] ${
-            isRunning ? 'glass-btn-dark' : 'glass-btn-primary'
-          }`}
-        >
-          {isRunning ? (
-            <>
-              <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              <span>Arrêter</span>
-            </>
-          ) : (
-            <>
-              <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              <span>Lancer</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* Live status feedback */}
-      {phase !== 'idle' && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`mt-4 rounded-2xl px-4 py-3 text-sm ${
-            phase === 'rate_limited'
-              ? 'bg-[#FFFBEB]/85 text-[#92400E] ring-1 ring-[#FDE68A]'
-              : phase === 'error'
-                ? 'bg-[#FEF2F2]/85 text-[#991B1B] ring-1 ring-[#FECACA]'
-                : 'glass-well text-[#0F141E]'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            {phase === 'rate_limited' ? (
-              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : phase === 'error' ? (
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : null}
-            <p className="min-w-0 flex-1 truncate font-medium">
-              {phase === 'running' && currentCandidate
-                ? currentCandidate
-                : phase === 'rate_limited'
-                  ? `Pause ${rateLimitSeconds}s`
-                  : statusMessage}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Minimal tabular counters */}
-      <div className="mt-5 grid grid-cols-3 border-t border-[#0F141E]/[0.07] pt-4 text-center">
-        <div>
-          <p className="font-mono text-xl font-bold text-[#0F141E] tabular-nums" data-testid="checked-count">
-            {checkedCount}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#70798C]">Testés</p>
-        </div>
-        <div className="border-x border-[#0F141E]/[0.07]">
-          <p className="font-mono text-xl font-bold text-[#4E5668] tabular-nums" data-testid="taken-count">
-            {takenCount}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#70798C]">Ignorés</p>
-        </div>
-        <div>
-          <p className="font-mono text-xl font-bold text-[#059669] tabular-nums" data-testid="found-count">
-            {foundCount}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#70798C]">Libres</p>
-        </div>
       </div>
     </section>
   );

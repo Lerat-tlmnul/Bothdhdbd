@@ -10,8 +10,9 @@ const DISCORD_ENDPOINT =
 
 const TAKEN_TTL_MS = 10 * 60 * 1000;
 const AVAILABLE_TTL_MS = 2 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 5000;
-const REQUEST_TIMEOUT_MS = 8000;
+const MAX_CACHE_ENTRIES = 8000;
+const REQUEST_TIMEOUT_MS = 6000;
+const MAX_BATCH_SIZE = 5;
 
 interface CacheEntry {
   result: DiscordCheckResult;
@@ -88,7 +89,11 @@ export async function checkDiscordUsername(rawUsername: unknown): Promise<{
     }
 
     const headerRetryAfter = response.headers.get('retry-after');
-    if (response.status === 429 && headerRetryAfter && (!body || typeof body !== 'object' || !('retry_after' in body))) {
+    if (
+      response.status === 429 &&
+      headerRetryAfter &&
+      (!body || typeof body !== 'object' || !('retry_after' in body))
+    ) {
       body = { retry_after: computeBackoffSeconds(headerRetryAfter) };
     }
 
@@ -96,14 +101,19 @@ export async function checkDiscordUsername(rawUsername: unknown): Promise<{
 
     if (parsed.status === 'taken') {
       pruneCacheIfNeeded();
-      cache.set(username, { result: parsed, expiresAt: now + TAKEN_TTL_MS });
+      cache.set(username, { result: parsed, expiresAt: Date.now() + TAKEN_TTL_MS });
     } else if (parsed.status === 'available') {
       pruneCacheIfNeeded();
-      cache.set(username, { result: parsed, expiresAt: now + AVAILABLE_TTL_MS });
+      cache.set(username, { result: parsed, expiresAt: Date.now() + AVAILABLE_TTL_MS });
     }
 
     return {
-      httpStatus: parsed.status === 'rate_limited' ? 429 : parsed.status === 'error' ? 502 : 200,
+      httpStatus:
+        parsed.status === 'rate_limited'
+          ? 429
+          : parsed.status === 'error'
+            ? 502
+            : 200,
       payload: parsed,
     };
   } catch (error) {
@@ -114,14 +124,39 @@ export async function checkDiscordUsername(rawUsername: unknown): Promise<{
         username,
         status: 'error',
         message: isAbort
-          ? 'Délai dépassé lors du contact avec l’API Discord.'
-          : 'Impossible de joindre l’API Discord pour le moment.',
+          ? 'Délai dépassé.'
+          : 'Impossible de joindre Discord.',
         checkedAt: new Date().toISOString(),
       },
     };
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function checkDiscordUsernamesBatch(rawUsernames: unknown): Promise<{
+  httpStatus: number;
+  results: DiscordCheckResult[];
+}> {
+  if (!Array.isArray(rawUsernames) || rawUsernames.length === 0) {
+    return { httpStatus: 400, results: [] };
+  }
+
+  const slice = rawUsernames.slice(0, MAX_BATCH_SIZE);
+  const results: DiscordCheckResult[] = [];
+  // Check sequentially to avoid bursting a single IP and triggering Discord's shared 429 limiter.
+  for (const item of slice) {
+    const outcome = await checkDiscordUsername(item);
+    results.push(outcome.payload);
+    if (outcome.payload.status === 'rate_limited') {
+      break;
+    }
+  }
+
+  return {
+    httpStatus: 200,
+    results,
+  };
 }
 
 export class SlidingWindowLimiter {

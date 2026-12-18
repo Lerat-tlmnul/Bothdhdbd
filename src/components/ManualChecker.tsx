@@ -70,11 +70,11 @@ export function ManualChecker({
   return (
     <section
       aria-labelledby="manual-check-heading"
-      className="glass-panel rounded-[28px] p-5 sm:p-6"
+      className="surface-card rounded-[28px] p-5 sm:p-6"
     >
       <h2
         id="manual-check-heading"
-        className="font-display text-lg font-bold tracking-tight text-[#0F141E]"
+        className="font-display text-lg font-bold tracking-tight text-[#111318]"
       >
         Vérifier un pseudo
       </h2>
@@ -95,12 +95,12 @@ export function ManualChecker({
             autoCorrect="off"
             spellCheck={false}
             maxLength={32}
-            className="glass-well h-12 flex-1 rounded-full border border-white/60 px-5 font-mono text-base text-[#0F141E] placeholder:text-[#70798C]/75 focus:bg-white/90 focus:ring-2 focus:ring-[#4E5CF6]/35 focus:outline-none"
+            className="surface-well h-12 flex-1 rounded-full px-5 font-mono text-base text-[#111318] placeholder:text-[#6B7280]/75 focus:bg-white focus:ring-2 focus:ring-[#1687FF]/40 focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading}
-            className="glass-btn-dark inline-flex h-12 min-w-[126px] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-all duration-150 active:scale-[0.96] disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4E5CF6]"
+            className="btn-dark-pill inline-flex h-12 min-w-[126px] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-all duration-150 active:scale-[0.96] disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1687FF]"
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

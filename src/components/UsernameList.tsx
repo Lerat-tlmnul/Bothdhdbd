@@ -64,14 +64,14 @@ export function UsernameList({
   return (
     <section
       aria-label={title}
-      className="glass-panel rounded-[28px] overflow-hidden"
+      className="surface-card rounded-[28px] overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[#0F141E]/[0.06] px-5 py-4 sm:px-6">
+      <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] px-5 py-4 sm:px-6">
         <div className="flex items-baseline gap-2">
-          <h2 className="font-display text-lg font-bold tracking-tight text-[#0F141E]">
+          <h2 className="font-display text-lg font-bold tracking-tight text-[#111318]">
             {title}
           </h2>
-          <span className="text-sm font-medium text-[#70798C] tabular-nums">
+          <span className="text-sm font-medium text-[#6B7280] tabular-nums">
             {items.length}
           </span>
         </div>
@@ -82,7 +82,7 @@ export function UsernameList({
               type="button"
               onClick={handleCopyAll}
               aria-label="Tout copier"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[#4E5668] transition-colors hover:bg-white/75 hover:text-[#0F141E] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-[#111318] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF]"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Copier</span>
@@ -91,7 +91,7 @@ export function UsernameList({
               type="button"
               onClick={handleDownload}
               aria-label="Exporter"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#4E5668] transition-colors hover:bg-white/75 hover:text-[#0F141E] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-[#111318] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -100,7 +100,7 @@ export function UsernameList({
                 type="button"
                 onClick={onClearAll}
                 aria-label="Tout effacer"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#70798C] transition-colors hover:bg-[#FEF2F2]/85 hover:text-[#DC2626] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#4E5CF6]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#6B7280] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1687FF]"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -111,19 +111,19 @@ export function UsernameList({
 
       {items.length === 0 ? (
         <div className="px-6 py-12 text-center">
-          <p className="text-sm font-medium text-[#70798C]">{emptyTitle}</p>
+          <p className="text-sm font-medium text-[#6B7280]">{emptyTitle}</p>
         </div>
       ) : (
-        <ul className="divide-y divide-[#0F141E]/[0.055]">
+        <ul className="divide-y divide-black/[0.055]">
           {items.map((item) => {
             const fav = isFavorite(item.username);
             const isCopied = copiedKey === item.username;
             return (
               <li
                 key={item.username}
-                className="flex min-h-[58px] items-center justify-between gap-3 px-5 py-2 transition-colors hover:bg-white/45 sm:px-6"
+                className="flex min-h-[58px] items-center justify-between gap-3 px-5 py-2 transition-colors hover:bg-[#F9FAFB] sm:px-6"
               >
-                <p className="min-w-0 font-mono text-[17px] font-semibold tracking-wide text-[#0F141E] truncate">
+                <p className="min-w-0 font-mono text-[17px] font-semibold tracking-wide text-[#111318] truncate">
                   {item.username}
                 </p>
 
